@@ -52,3 +52,7 @@
     font-size: 0.875rem;
     color: #ffffff;
 }
+
+.text-secondary-emphasis {
+    color: #ffffff !important;
+}
