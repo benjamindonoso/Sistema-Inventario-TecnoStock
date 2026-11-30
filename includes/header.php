@@ -105,7 +105,7 @@ $flash = obtenerFlash();
                     </a>
                 <?php endif; ?>
 
-                <span class="small text-secondary-emphasis text-white-50">
+                <span class="small text-secondary-emphasis text-white">
                     <i class="bi bi-person-circle me-1 text-info"></i>
                     <?= e(obtenerUsuarioActualNombre()) ?>
                 </span>
