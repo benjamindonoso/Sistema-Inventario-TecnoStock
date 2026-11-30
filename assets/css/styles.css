@@ -47,3 +47,8 @@
 .table th {
     vertical-align: middle;
 }
+
+.usuario-actual {
+    font-size: 0.875rem;
+    color: #ffffff;
+}
