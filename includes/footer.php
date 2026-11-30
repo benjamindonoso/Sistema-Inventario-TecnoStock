@@ -14,9 +14,6 @@
         <div>
             <strong><?= e(APP_NAME) ?></strong> &mdash; <?= e(APP_SUBTITLE) ?>
         </div>
-        <div>
-            PHP 8 + PDO &middot; MySQL &middot; Bootstrap 5 &middot; Caso 1
-        </div>
     </div>
 </footer>
 
