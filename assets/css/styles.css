@@ -1,0 +1,49 @@
+/**
+ * ============================================================================
+ * Archivo: assets/css/styles.css
+ * Propósito: Estilos complementarios ligeros sobre Bootstrap 5 para mejorar
+ *            la legibilidad, jerarquía visual y alertas de stock bajo.
+ * ============================================================================
+ */
+
+/* Fondo degradado limpio para la pantalla de inicio de sesión */
+.login-page {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #0ea5e9 100%);
+}
+
+/* Ícono circular principal en login.php */
+.login-icon {
+    width: 64px;
+    height: 64px;
+}
+
+/* Íconos cuadrados redondeados para las tarjetas KPI del dashboard */
+.kpi-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Sutil efecto hover en tarjetas KPI */
+.kpi-card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kpi-card:hover {
+    transform: translateY(-2px);
+}
+
+/* Resaltado visual claro para filas de productos con stock actual < stock mínimo */
+.fila-stock-bajo {
+    background-color: #fff5f5 !important;
+    border-left: 4px solid #dc3545;
+}
+
+/* Mejora la legibilidad de tablas en dispositivos móviles */
+.table td,
+.table th {
+    vertical-align: middle;
+}
