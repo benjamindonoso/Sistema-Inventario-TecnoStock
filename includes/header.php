@@ -92,6 +92,12 @@ $flash = obtenerFlash();
                         <i class="bi bi-arrow-left-right me-1"></i>Movimientos
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link <?= $moduloActivo === 'auditoria' ? 'active fw-semibold' : '' ?>"
+                       href="<?= e(url('/auditoria/index.php')) ?>">
+                        <i class="bi bi-activity me-1"></i>Auditoría
+                    </a>
+                </li>
             </ul>
 
             <!-- Información del usuario autenticado y botón de cierre de sesión -->
@@ -105,9 +111,12 @@ $flash = obtenerFlash();
                     </a>
                 <?php endif; ?>
 
-                <span class="small text-secondary-emphasis text-white usuario-actual">
-                    <i class="bi bi-person-circle me-1 text-info"></i>
-                    <?= e(obtenerUsuarioActualNombre()) ?>
+                <span class="small text-white usuario-actual d-flex align-items-center gap-1">
+                    <i class="bi bi-person-circle text-info"></i>
+                    <span><?= e(obtenerUsuarioActualNombre()) ?></span>
+                    <span class="badge <?= obtenerUsuarioActualRol() === 'ADMINISTRADOR' ? 'bg-primary' : 'bg-info text-dark' ?>">
+                        <?= e(obtenerUsuarioActualRol() === 'ADMINISTRADOR' ? 'Admin' : 'Vendedor') ?>
+                    </span>
                 </span>
 
                 <a href="<?= e(url('/logout.php')) ?>" class="btn btn-sm btn-outline-light">

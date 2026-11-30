@@ -118,6 +118,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ':id_producto'  => $idProducto,
                 ]);
 
+                // Construimos un resumen legible de qué campos cambiaron para auditoría
+                $cambios = [];
+                if ($producto['codigo'] !== $limpios['codigo']) {
+                    $cambios[] = "código {$producto['codigo']} -> {$limpios['codigo']}";
+                }
+                if ($producto['nombre'] !== $limpios['nombre']) {
+                    $cambios[] = "nombre '{$producto['nombre']}' -> '{$limpios['nombre']}'";
+                }
+                if ((float) $producto['precio'] !== (float) $limpios['precio']) {
+                    $cambios[] = 'precio ' . formatearPrecio($producto['precio']) . ' -> ' . formatearPrecio($limpios['precio']);
+                }
+                if ((int) $producto['stock_actual'] !== (int) $limpios['stock_actual']) {
+                    $cambios[] = "stock {$producto['stock_actual']} -> {$limpios['stock_actual']}";
+                }
+                if ((int) $producto['stock_minimo'] !== (int) $limpios['stock_minimo']) {
+                    $cambios[] = "stock mín. {$producto['stock_minimo']} -> {$limpios['stock_minimo']}";
+                }
+                if ((int) $producto['id_categoria'] !== (int) $limpios['id_categoria']) {
+                    $cambios[] = "categoría ID {$producto['id_categoria']} -> {$limpios['id_categoria']}";
+                }
+                if ((string) ($producto['descripcion'] ?? '') !== $limpios['descripcion']) {
+                    $cambios[] = 'descripción actualizada';
+                }
+
+                $resumenCambios = !empty($cambios)
+                    ? implode(', ', $cambios)
+                    : 'guardó sin cambios en los valores';
+
+                registrarAuditoria(
+                    $pdo,
+                    'PRODUCTOS',
+                    'EDITAR',
+                    sprintf('Editó producto %s (%s): %s.', $limpios['codigo'], $limpios['nombre'], $resumenCambios),
+                    $idProducto
+                );
+
                 establecerFlash('success', 'Producto "' . $limpios['nombre'] . '" actualizado correctamente.');
                 redirigir('/productos/index.php');
             } catch (PDOException $e) {

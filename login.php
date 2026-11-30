@@ -42,8 +42,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $pdo = obtenerConexion();
 
-            // 3. Consulta preparada: busca el usuario por correo
-            $sql = 'SELECT id_usuario, nombre, correo, clave, estado
+            // 3. Consulta preparada: busca el usuario por correo (incluyendo su rol)
+            $sql = 'SELECT id_usuario, nombre, correo, clave, rol, estado
                     FROM usuario
                     WHERE correo = :correo
                     LIMIT 1';
@@ -54,6 +54,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // 4. Verificamos existencia, estado activo y coincidencia del hash bcrypt
             if ($usuario && (int) $usuario['estado'] === 1 && password_verify($claveIngresada, $usuario['clave'])) {
                 autenticarUsuarioEnSesion($usuario);
+
+                // Registramos el inicio de sesión en la bitácora de auditoría
+                registrarAuditoria(
+                    $pdo,
+                    'AUTENTICACION',
+                    'LOGIN',
+                    sprintf('Inició sesión en el sistema (%s).', $usuario['correo']),
+                    (int) $usuario['id_usuario'],
+                    (int) $usuario['id_usuario'],
+                    (string) $usuario['rol']
+                );
+
                 establecerFlash('success', 'Bienvenido/a, ' . $usuario['nombre'] . '.');
                 redirigir('/dashboard.php');
             } elseif ($usuario && (int) $usuario['estado'] === 0) {
@@ -147,10 +159,15 @@ $flash = obtenerFlash();
                         </button>
                     </form>
 
-                    <!-- Ayuda de credenciales iniciales para pruebas del MVP -->
+                    <!-- Ayuda de credenciales iniciales para pruebas -->
                     <div class="mt-4 pt-3 border-top text-center">
-                        <p class="text-muted small mb-1">Credenciales de prueba iniciales:</p>
-                        <code class="small">admin@tecnostock.cl</code> / <code class="small">admin123</code>
+                        <p class="text-muted small mb-1">Credenciales de prueba:</p>
+                        <div class="small">
+                            <strong>Admin:</strong> <code>admin@tecnostock.cl</code> / <code>admin123</code>
+                        </div>
+                        <div class="small mt-1">
+                            <strong>Vendedor:</strong> <code>encargado@tecnostock.cl</code> / <code>encargado123</code>
+                        </div>
                     </div>
                 </div>
             </div>

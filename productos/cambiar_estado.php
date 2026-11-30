@@ -39,6 +39,11 @@ if ($idProducto === false || $idProducto <= 0 || !in_array($nuevoEstado, [0, 1],
 try {
     $pdo = obtenerConexion();
 
+    // Obtenemos código y nombre antes de actualizar para dejar detalle claro en auditoría
+    $stmtInfo = $pdo->prepare('SELECT codigo, nombre FROM producto WHERE id_producto = :id LIMIT 1');
+    $stmtInfo->execute([':id' => $idProducto]);
+    $infoProd = $stmtInfo->fetch();
+
     // Actualizamos únicamente la columna `estado` (borrado lógico)
     $stmt = $pdo->prepare(
         'UPDATE producto SET estado = :estado WHERE id_producto = :id'
@@ -49,7 +54,18 @@ try {
     ]);
 
     if ($stmt->rowCount() > 0) {
-        $accion = $nuevoEstado === 0 ? 'desactivado' : 'reactivado';
+        $accion       = $nuevoEstado === 0 ? 'desactivado' : 'reactivado';
+        $accionAud    = $nuevoEstado === 0 ? 'DESACTIVAR' : 'REACTIVAR';
+        $etiquetaProd = $infoProd ? "{$infoProd['codigo']} ({$infoProd['nombre']})" : "ID #{$idProducto}";
+
+        registrarAuditoria(
+            $pdo,
+            'PRODUCTOS',
+            $accionAud,
+            sprintf('Producto %s fue %s.', $etiquetaProd, $accion),
+            $idProducto
+        );
+
         establecerFlash('success', "El producto fue {$accion} correctamente.");
     } else {
         establecerFlash('info', 'No se realizaron cambios en el estado del producto.');

@@ -50,6 +50,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ':descripcion' => $descripcion !== '' ? $descripcion : null,
                     ]);
 
+                    registrarAuditoria(
+                        $pdo,
+                        'CATEGORIAS',
+                        'CREAR',
+                        sprintf('Creó la categoría "%s".', $nombre),
+                        (int) $pdo->lastInsertId()
+                    );
+
                     establecerFlash('success', 'Categoría "' . $nombre . '" creada correctamente.');
                     redirigir('/categorias/index.php');
                 }

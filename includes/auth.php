@@ -64,6 +64,7 @@ function autenticarUsuarioEnSesion(array $usuario): void
     $_SESSION['usuario_id']     = (int) $usuario['id_usuario'];
     $_SESSION['usuario_nombre'] = (string) $usuario['nombre'];
     $_SESSION['usuario_correo'] = (string) $usuario['correo'];
+    $_SESSION['usuario_rol']    = (string) ($usuario['rol'] ?? 'VENDEDOR');
 }
 
 /**
@@ -87,6 +88,19 @@ function obtenerUsuarioActualNombre(): string
 {
     iniciarSesionSegura();
     return (string) ($_SESSION['usuario_nombre'] ?? 'Invitado');
+}
+
+/**
+ * Devuelve el rol del usuario autenticado ('ADMINISTRADOR' o 'VENDEDOR').
+ * Si una sesión antigua no tenía el rol cargado, retorna 'ADMINISTRADOR' o 'VENDEDOR' por defecto.
+ *
+ * @return string Rol del usuario actual.
+ */
+function obtenerUsuarioActualRol(): string
+{
+    iniciarSesionSegura();
+    $rol = strtoupper((string) ($_SESSION['usuario_rol'] ?? 'VENDEDOR'));
+    return in_array($rol, ['ADMINISTRADOR', 'VENDEDOR'], true) ? $rol : 'VENDEDOR';
 }
 
 /**

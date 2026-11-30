@@ -29,6 +29,7 @@ CREATE TABLE usuario (
     nombre      VARCHAR(100) NOT NULL,
     correo      VARCHAR(120) NOT NULL,
     clave       VARCHAR(255) NOT NULL,
+    rol         ENUM('ADMINISTRADOR', 'VENDEDOR') NOT NULL DEFAULT 'VENDEDOR',
     estado      TINYINT(1) NOT NULL DEFAULT 1,
     creado_en   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -142,16 +143,48 @@ CREATE INDEX idx_movimiento_producto ON movimiento (id_producto);
 CREATE INDEX idx_movimiento_tipo     ON movimiento (tipo);
 
 -- ============================================================================
--- 6. Datos iniciales de prueba (Seed Data)
+-- 6. Tabla: auditoria
+--    Bitácora inmutable de todos los eventos realizados por administradores y
+--    vendedores en el sistema (login, logout, creación, edición, desactivación
+--    y movimientos de stock) para trazabilidad y monitoreo en tiempo real.
+-- ============================================================================
+CREATE TABLE auditoria (
+    id_auditoria INT AUTO_INCREMENT PRIMARY KEY,
+    fecha_hora   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id_usuario   INT NOT NULL,
+    rol_usuario  ENUM('ADMINISTRADOR', 'VENDEDOR') NOT NULL,
+    modulo       VARCHAR(40) NOT NULL,
+    accion       VARCHAR(30) NOT NULL,
+    registro_id  INT NULL,
+    detalle      VARCHAR(500) NOT NULL,
+    ip_cliente   VARCHAR(45) NULL,
+
+    -- Integridad referencial hacia el usuario que ejecutó la acción
+    CONSTRAINT fk_auditoria_usuario
+        FOREIGN KEY (id_usuario)
+        REFERENCES usuario (id_usuario)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Índices para acelerar las consultas en tiempo real y los filtros de auditoría
+CREATE INDEX idx_auditoria_fecha   ON auditoria (fecha_hora);
+CREATE INDEX idx_auditoria_usuario ON auditoria (id_usuario);
+CREATE INDEX idx_auditoria_rol     ON auditoria (rol_usuario);
+CREATE INDEX idx_auditoria_modulo  ON auditoria (modulo);
+CREATE INDEX idx_auditoria_accion  ON auditoria (accion);
+
+-- ============================================================================
+-- 7. Datos iniciales de prueba (Seed Data)
 --    Permiten probar el sistema inmediatamente después de importar el script.
 -- ============================================================================
 
 -- Usuarios de prueba (contraseñas cifradas con bcrypt compatible con PHP 8):
---   1) admin@tecnostock.cl      -> admin123
---   2) encargado@tecnostock.cl  -> encargado123
-INSERT INTO usuario (nombre, correo, clave, estado) VALUES
-('Administrador TecnoStock', 'admin@tecnostock.cl', '$2y$10$9DVmkNNScUksJj00WiVbfuOWPYd4eATVjYzE9H660.vOGCFn5jlva', 1),
-('Camila Rojas (Inventario)', 'encargado@tecnostock.cl', '$2y$10$ncCLS5KE3gqd.uT4t53onOX71LYUeex4SK0x3Isl.012UR9QWyPle', 1);
+--   1) admin@tecnostock.cl      -> admin123      (ADMINISTRADOR)
+--   2) encargado@tecnostock.cl  -> encargado123  (VENDEDOR)
+INSERT INTO usuario (nombre, correo, clave, rol, estado) VALUES
+('Administrador TecnoStock', 'admin@tecnostock.cl', '$2y$10$9DVmkNNScUksJj00WiVbfuOWPYd4eATVjYzE9H660.vOGCFn5jlva', 'ADMINISTRADOR', 1),
+('Camila Rojas (Vendedora)', 'encargado@tecnostock.cl', '$2y$10$ncCLS5KE3gqd.uT4t53onOX71LYUeex4SK0x3Isl.012UR9QWyPle', 'VENDEDOR', 1);
 
 -- Categorías iniciales de accesorios tecnológicos
 INSERT INTO categoria (nombre, descripcion, estado) VALUES
@@ -184,3 +217,9 @@ INSERT INTO movimiento (fecha_hora, tipo, cantidad, observacion, id_producto, id
 (DATE_SUB(NOW(), INTERVAL 1 DAY), 'SALIDA',  11, 'Despacho a cliente corporativo', 4, 1),
 (DATE_SUB(NOW(), INTERVAL 2 DAY), 'ENTRADA', 8,  'Recepción de hubs USB-C', 6, 1),
 (DATE_SUB(NOW(), INTERVAL 6 HOUR), 'SALIDA', 6,  'Ventas del día', 6, 2);
+
+-- Registros iniciales en la bitácora de auditoría para demostración inmediata
+INSERT INTO auditoria (fecha_hora, id_usuario, rol_usuario, modulo, accion, registro_id, detalle, ip_cliente) VALUES
+(DATE_SUB(NOW(), INTERVAL 2 DAY), 1, 'ADMINISTRADOR', 'PRODUCTOS', 'CREAR', 1, 'Registró producto AUD-001 (Audífonos Bluetooth Pro ANC) con precio $34.990 y stock inicial 15.', '127.0.0.1'),
+(DATE_SUB(NOW(), INTERVAL 1 DAY), 2, 'VENDEDOR', 'MOVIMIENTOS', 'SALIDA', 2, 'Registró SALIDA de 7 u. en AUD-002 (Parlante Portátil Mini Bass). Stock: 10 -> 3.', '127.0.0.1'),
+(DATE_SUB(NOW(), INTERVAL 6 HOUR), 2, 'VENDEDOR', 'MOVIMIENTOS', 'SALIDA', 6, 'Registró SALIDA de 6 u. en PER-002 (Hub USB-C 7 en 1 HDMI 4K). Stock: 8 -> 2.', '127.0.0.1');

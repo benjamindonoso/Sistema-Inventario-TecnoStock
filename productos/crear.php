@@ -91,6 +91,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ':id_categoria' => $limpios['id_categoria'],
                 ]);
 
+                $nuevoId = (int) $pdo->lastInsertId();
+
+                // Registro en la bitácora de auditoría en tiempo real
+                registrarAuditoria(
+                    $pdo,
+                    'PRODUCTOS',
+                    'CREAR',
+                    sprintf(
+                        'Registró producto %s (%s) con precio %s, stock %d y mínimo %d.',
+                        $limpios['codigo'],
+                        $limpios['nombre'],
+                        formatearPrecio($limpios['precio']),
+                        $limpios['stock_actual'],
+                        $limpios['stock_minimo']
+                    ),
+                    $nuevoId
+                );
+
                 establecerFlash('success', 'Producto "' . $limpios['nombre'] . '" registrado correctamente.');
                 redirigir('/productos/index.php');
             } catch (PDOException $e) {

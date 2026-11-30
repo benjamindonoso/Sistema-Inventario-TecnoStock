@@ -192,6 +192,12 @@ try {
     $estadoFinal = (int) $pdo->query("SELECT estado FROM producto WHERE id_producto = {$idProdPrueba}")->fetchColumn();
     afirmar($estadoFinal === 0, 'CP-DB08: Desactivación lógica de producto con movimientos exitosa (RN5)');
 
+    // Auditoría: registro de evento para Administrador y Vendedor
+    $totalAudAntes = (int) $pdo->query('SELECT COUNT(*) FROM auditoria')->fetchColumn();
+    registrarAuditoria($pdo, 'PRODUCTOS', 'DESACTIVAR', 'Prueba automatizada de auditoría', $idProdPrueba, $idUsr, 'ADMINISTRADOR');
+    $totalAudDespues = (int) $pdo->query('SELECT COUNT(*) FROM auditoria')->fetchColumn();
+    afirmar($totalAudDespues === $totalAudAntes + 1, 'CP-DB09: Registro de evento en tabla auditoria exitoso');
+
     // Revertimos todos los cambios temporales
     $pdo->rollBack();
 } catch (Throwable $e) {

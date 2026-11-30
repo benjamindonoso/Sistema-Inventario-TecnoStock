@@ -56,3 +56,38 @@
 .text-secondary-emphasis {
     color: #ffffff !important;
 }
+
+/* Indicador pulsante "En vivo" para el módulo de Auditoría en tiempo real */
+.punto-vivo {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background-color: #ffffff;
+    display: inline-block;
+    animation: pulsoVivo 1.4s infinite ease-in-out;
+}
+
+@keyframes pulsoVivo {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.35;
+        transform: scale(0.75);
+    }
+}
+
+/* Destello suave cuando aparece un nuevo evento de auditoría en vivo */
+.fila-auditoria-nueva {
+    animation: destelloNuevo 2.2s ease-out;
+}
+
+@keyframes destelloNuevo {
+    0% {
+        background-color: #d1e7dd;
+    }
+    100% {
+        background-color: transparent;
+    }
+}

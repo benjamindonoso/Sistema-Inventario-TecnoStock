@@ -67,6 +67,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ':id'          => $idCategoria,
                     ]);
 
+                    registrarAuditoria(
+                        $pdo,
+                        'CATEGORIAS',
+                        'EDITAR',
+                        sprintf('Editó la categoría "%s" -> "%s".', $categoria['nombre'], $nombre),
+                        $idCategoria
+                    );
+
                     establecerFlash('success', 'Categoría actualizada correctamente.');
                     redirigir('/categorias/index.php');
                 } catch (PDOException $e) {

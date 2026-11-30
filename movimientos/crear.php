@@ -120,8 +120,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             ':id_producto' => (int) $prod['id_producto'],
                             ':id_usuario'  => obtenerUsuarioActualId(),
                         ]);
+                        $idMovimientoNuevo = (int) $pdo->lastInsertId();
 
-                        // Confirmamos ambas operaciones juntas
+                        // Paso C: Registrar en la bitácora de auditoría dentro de la misma transacción
+                        $detalleAud = sprintf(
+                            'Registró %s de %d u. en %s (%s). Stock: %d -> %d.%s',
+                            $limpios['tipo'],
+                            $cantidad,
+                            $prod['codigo'],
+                            $prod['nombre'],
+                            $stockAnterior,
+                            $nuevoStock,
+                            $limpios['observacion'] !== '' ? ' Obs: ' . $limpios['observacion'] : ''
+                        );
+                        registrarAuditoria($pdo, 'MOVIMIENTOS', $limpios['tipo'], $detalleAud, $idMovimientoNuevo);
+
+                        // Confirmamos todas las operaciones juntas
                         $pdo->commit();
 
                         // Informamos claramente el nuevo stock y si quedó en alerta de stock bajo

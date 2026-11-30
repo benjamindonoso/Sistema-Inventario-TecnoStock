@@ -30,14 +30,29 @@ if ($idCategoria === false || $idCategoria <= 0 || !in_array($nuevoEstado, [0, 1
 }
 
 try {
-    $pdo  = obtenerConexion();
+    $pdo = obtenerConexion();
+
+    $stmtInfo = $pdo->prepare('SELECT nombre FROM categoria WHERE id_categoria = :id LIMIT 1');
+    $stmtInfo->execute([':id' => $idCategoria]);
+    $nombreCat = (string) ($stmtInfo->fetchColumn() ?: "ID #{$idCategoria}");
+
     $stmt = $pdo->prepare('UPDATE categoria SET estado = :estado WHERE id_categoria = :id');
     $stmt->execute([
         ':estado' => $nuevoEstado,
         ':id'     => $idCategoria,
     ]);
 
-    $accion = $nuevoEstado === 0 ? 'desactivada' : 'reactivada';
+    $accion    = $nuevoEstado === 0 ? 'desactivada' : 'reactivada';
+    $accionAud = $nuevoEstado === 0 ? 'DESACTIVAR' : 'REACTIVAR';
+
+    registrarAuditoria(
+        $pdo,
+        'CATEGORIAS',
+        $accionAud,
+        sprintf('La categoría "%s" fue %s.', $nombreCat, $accion),
+        $idCategoria
+    );
+
     establecerFlash('success', "La categoría fue {$accion} correctamente.");
 } catch (Throwable $e) {
     error_log('[TecnoStock][Cambiar Estado Categoría] ' . $e->getMessage());

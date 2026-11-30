@@ -57,8 +57,8 @@ Aplicación web desarrollada en **PHP 8 + PDO**, **MySQL**, **HTML5 + Bootstrap 
 
 | Rol | Correo | Contraseña |
 | --- | --- | --- |
-| Encargado de inventario (Admin) | `admin@tecnostock.cl` | `admin123` |
-| Encargado de inventario | `encargado@tecnostock.cl` | `encargado123` |
+| Administrador | `admin@tecnostock.cl` | `admin123` |
+| Vendedor | `encargado@tecnostock.cl` | `encargado123` |
 
 *(Las contraseñas están almacenadas en MySQL con hash `bcrypt` y se verifican mediante `password_verify()`).*
 
@@ -100,6 +100,9 @@ El script verifica las validaciones en PHP y las restricciones de integridad en 
 ├── movimientos/
 │   ├── index.php               # Historial filtrable de entradas y salidas
 │   └── crear.php               # Registro atómico (transacción PDO + FOR UPDATE)
+├── auditoria/
+│   ├── index.php               # Panel de auditoría en tiempo real (polling cada 3 s)
+│   └── api.php                 # Endpoint JSON autenticado con filtros por rol/módulo/acción
 ├── assets/
 │   ├── css/styles.css          # Estilos complementarios sobre Bootstrap 5
 │   └── js/validaciones.js      # Validaciones inmediatas y cálculo de stock proyectado

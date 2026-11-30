@@ -306,3 +306,66 @@ function contarProductosStockBajo(PDO $pdo): int
     );
     return (int) $stmt->fetchColumn();
 }
+
+/**
+ * Registra un evento en la tabla `auditoria` para mantener trazabilidad en
+ * tiempo real de todas las acciones realizadas por administradores y vendedores.
+ *
+ * @param PDO         $pdo        Conexión activa a la base de datos.
+ * @param string      $modulo     Módulo afectado ('AUTENTICACION', 'PRODUCTOS', 'CATEGORIAS', 'MOVIMIENTOS').
+ * @param string      $accion     Acción ejecutada ('LOGIN', 'LOGOUT', 'CREAR', 'EDITAR', 'DESACTIVAR', 'REACTIVAR', 'ENTRADA', 'SALIDA').
+ * @param string      $detalle    Descripción legible de lo ocurrido o de los valores modificados.
+ * @param int|null    $registroId ID del registro afectado (opcional).
+ * @param int|null    $idUsuario  ID del usuario responsable (si es null, se obtiene desde la sesión).
+ * @param string|null $rolUsuario Rol del usuario ('ADMINISTRADOR' o 'VENDEDOR'; si es null, se toma de la sesión).
+ */
+function registrarAuditoria(
+    PDO $pdo,
+    string $modulo,
+    string $accion,
+    string $detalle,
+    ?int $registroId = null,
+    ?int $idUsuario = null,
+    ?string $rolUsuario = null
+): void {
+    try {
+        // Solo iniciamos sesión si necesitamos leer datos desde $_SESSION y el entorno lo permite
+        if (($idUsuario === null || $rolUsuario === null) && session_status() !== PHP_SESSION_ACTIVE && !headers_sent()) {
+            session_start();
+        }
+
+        $uid = $idUsuario ?? (int) ($_SESSION['usuario_id'] ?? 0);
+        if ($uid <= 0) {
+            return;
+        }
+
+        $rol = strtoupper((string) ($rolUsuario ?? ($_SESSION['usuario_rol'] ?? 'VENDEDOR')));
+        if (!in_array($rol, ['ADMINISTRADOR', 'VENDEDOR'], true)) {
+            $rol = 'VENDEDOR';
+        }
+
+        // Capturamos la IP del cliente (en local será 127.0.0.1 o ::1)
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? substr((string) $_SERVER['REMOTE_ADDR'], 0, 45) : 'CLI';
+
+        // Recortamos el detalle a 500 caracteres para respetar el tamaño de la columna
+        $detalleSeguro = mb_substr(trim($detalle), 0, 500);
+
+        $stmt = $pdo->prepare(
+            'INSERT INTO auditoria (fecha_hora, id_usuario, rol_usuario, modulo, accion, registro_id, detalle, ip_cliente)
+             VALUES (NOW(), :id_usuario, :rol_usuario, :modulo, :accion, :registro_id, :detalle, :ip_cliente)'
+        );
+        $stmt->execute([
+            ':id_usuario'  => $uid,
+            ':rol_usuario' => $rol,
+            ':modulo'      => strtoupper($modulo),
+            ':accion'      => strtoupper($accion),
+            ':registro_id' => $registroId,
+            ':detalle'     => $detalleSeguro,
+            ':ip_cliente'  => $ip,
+        ]);
+    } catch (Throwable $ex) {
+        // Nunca interrumpimos la operación principal del negocio si falla el log;
+        // registramos el detalle en el log interno de PHP.
+        error_log('[TecnoStock][Auditoria] ' . $ex->getMessage());
+    }
+}
