@@ -40,14 +40,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!validarCsrf($_POST['csrf_token'] ?? null)) {
         $errores[] = 'Token de seguridad inválido. Recargue la página e intente nuevamente.';
     } else {
-        // 2. Validación de reglas de negocio en servidor (helper centralizado)
+        // 2. Validación de reglas de negocio en servidor
+        // Nota: Si validarDatosProducto() exige 'codigo', pásale uno temporal para que no dé error
+        $_POST['codigo'] = 'TEMP-000'; 
         $validacion = validarDatosProducto($_POST);
         $errores    = $validacion['errores'];
         $limpios    = $validacion['limpios'];
 
-        // Conservamos los valores ingresados para no hacer perder tiempo al usuario
+        // Conservamos los valores ingresados (ya no necesitamos conservar 'codigo')
         $datos = [
-            'codigo'       => $limpios['codigo'],
             'nombre'       => $limpios['nombre'],
             'descripcion'  => $limpios['descripcion'],
             'id_categoria' => (string) $limpios['id_categoria'],
@@ -56,20 +57,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'stock_minimo' => (string) ($_POST['stock_minimo'] ?? '0'),
         ];
 
-        // 3. Validaciones contra la base de datos (categoría existente y código único)
+        // 3. Validación de categoría y GENERACIÓN AUTOMÁTICA DE CÓDIGO
         if (empty($errores)) {
-            // Verificamos que la categoría seleccionada exista y esté activa
-            $stmtCat = $pdo->prepare('SELECT COUNT(*) FROM categoria WHERE id_categoria = :id AND estado = 1');
+            // Obtenemos el nombre de la categoría (verificando que exista y esté activa)
+            $stmtCat = $pdo->prepare('SELECT nombre FROM categoria WHERE id_categoria = :id AND estado = 1');
             $stmtCat->execute([':id' => $limpios['id_categoria']]);
-            if ((int) $stmtCat->fetchColumn() === 0) {
-                $errores[] = 'La categoría seleccionada no existe o se encuentra inactiva.';
-            }
+            $nombreCategoria = $stmtCat->fetchColumn();
 
-            // RN1: Verificamos explícitamente si ya existe otro producto con el mismo código
-            $stmtCod = $pdo->prepare('SELECT COUNT(*) FROM producto WHERE codigo = :codigo');
-            $stmtCod->execute([':codigo' => $limpios['codigo']]);
-            if ((int) $stmtCod->fetchColumn() > 0) {
-                $errores[] = 'Ya existe un producto registrado con el código "' . $limpios['codigo'] . '".';
+            if (!$nombreCategoria) {
+                $errores[] = 'La categoría seleccionada no existe o se encuentra inactiva.';
+            } else {
+                // Limpiamos tildes para que el prefijo sea puro (ej. "Audífonos" -> "AUD")
+                $sinTildes = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', trim($nombreCategoria));
+                $prefijo   = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $sinTildes), 0, 3));
+                
+                // Respaldo por si la categoría tuviera menos de 3 letras
+                $prefijo = str_pad($prefijo, 3, 'X');
+
+                // Buscamos el último código registrado con ese prefijo (ej. AUD-005)
+                $stmtCod = $pdo->prepare(
+                    'SELECT codigo FROM producto WHERE codigo LIKE :prefijo ORDER BY id_producto DESC LIMIT 1'
+                );
+                $stmtCod->execute([':prefijo' => $prefijo . '-%']);
+                $ultimoCodigo = $stmtCod->fetchColumn();
+
+                $siguienteNumero = 1;
+                if ($ultimoCodigo) {
+                    $partes = explode('-', $ultimoCodigo);
+                    if (isset($partes[1]) && is_numeric($partes[1])) {
+                        $siguienteNumero = (int) $partes[1] + 1;
+                    }
+                }
+
+                // Formateamos a 3 dígitos como en tu ejemplo (AUD-001, AUD-002...)
+                $limpios['codigo'] = $prefijo . '-' . str_pad((string) $siguienteNumero, 3, '0', STR_PAD_LEFT);
             }
         }
 
@@ -146,20 +167,6 @@ require_once __DIR__ . '/../includes/header.php';
                     <?= campoCsrf() ?>
 
                     <div class="row g-3">
-                        <div class="col-12 col-md-4">
-                            <label for="codigo" class="form-label fw-semibold">Código <span class="text-danger">*</span></label>
-                            <input type="text"
-                                   class="form-control text-uppercase"
-                                   id="codigo"
-                                   name="codigo"
-                                   maxlength="30"
-                                   value="<?= e($datos['codigo']) ?>"
-                                   placeholder="Ej. AUD-005"
-                                   required>
-                            <div class="form-text">Único por producto (letras, números y guiones).</div>
-                            <div class="invalid-feedback">Ingrese un código válido (solo letras, números, - o _).</div>
-                        </div>
-
                         <div class="col-12 col-md-8">
                             <label for="nombre" class="form-label fw-semibold">Nombre del producto <span class="text-danger">*</span></label>
                             <input type="text"
